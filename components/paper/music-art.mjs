@@ -100,7 +100,6 @@ export const LARGE_ART = {
   "history-4c7544d01aaf7b41": 800,
   "history-59ece965436669f1": 800,
   "history-5cf80ba86474f276": 800,
-  "history-5ef029aafe7641b2": 800,
   "history-65436918aee47e5c": 800,
   "history-6909accc50629a10": 800,
   "history-6e4a43a57a3b58fa": 800,

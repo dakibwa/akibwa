@@ -791,6 +791,18 @@
       }
     },
     {
+      "id": "lf-71ba450f4975ccf4",
+      "source": "cover art archive",
+      "ref": "https://musicbrainz.org/release-group/51c431fb-6521-4284-a817-aace744d9961",
+      "match": 3.7,
+      "sourceHash": "754636a8659371c9",
+      "width": 685,
+      "files": {
+        "avif": "f0e54e4673a5a5b5",
+        "webp": "2d25122436e488fe"
+      }
+    },
+    {
       "id": "191",
       "source": "print master",
       "ref": "nala sinephro.jpg",
@@ -802,15 +814,14 @@
       }
     },
     {
-      "id": "lf-71ba450f4975ccf4",
-      "source": "cover art archive",
-      "ref": "https://musicbrainz.org/release-group/51c431fb-6521-4284-a817-aace744d9961",
-      "match": 3.7,
-      "sourceHash": "754636a8659371c9",
-      "width": 685,
+      "id": "history-cbcfb31c92d03017",
+      "source": "apple music",
+      "ref": "https://music.apple.com/gb/album/apollo-atmospheres-and-soundtracks/714861155",
+      "sourceHash": "a58747788f8bd928",
+      "width": 800,
       "files": {
-        "avif": "f0e54e4673a5a5b5",
-        "webp": "2d25122436e488fe"
+        "avif": "92d9679ec542ab44",
+        "webp": "324589bfdd15be06"
       }
     },
     {
@@ -893,6 +904,18 @@
       }
     },
     {
+      "id": "lf-328e6892dab57d60",
+      "source": "cover art archive",
+      "ref": "https://musicbrainz.org/release-group/636bc236-13ec-4c2f-b9f7-54a64a2a3414",
+      "match": 5,
+      "sourceHash": "6cb9e918e2824a68",
+      "width": 800,
+      "files": {
+        "avif": "fdb0bb90aa5cc65e",
+        "webp": "b00841899acfd481"
+      }
+    },
+    {
       "id": "history-7abaf827ee921950",
       "source": "print master",
       "ref": "Bang on a Can - Music for Airports (Brian Eno).png",
@@ -960,18 +983,6 @@
       }
     },
     {
-      "id": "lf-328e6892dab57d60",
-      "source": "cover art archive",
-      "ref": "https://musicbrainz.org/release-group/636bc236-13ec-4c2f-b9f7-54a64a2a3414",
-      "match": 5,
-      "sourceHash": "6cb9e918e2824a68",
-      "width": 800,
-      "files": {
-        "avif": "fdb0bb90aa5cc65e",
-        "webp": "b00841899acfd481"
-      }
-    },
-    {
       "id": "151",
       "source": "print master",
       "ref": "debonair.jpg",
@@ -1003,17 +1014,6 @@
       "files": {
         "avif": "47ebf201e30a6f4e",
         "webp": "99126bb5a331f935"
-      }
-    },
-    {
-      "id": "history-cbcfb31c92d03017",
-      "source": "apple music",
-      "ref": "https://music.apple.com/gb/album/apollo-atmospheres-and-soundtracks/714861155",
-      "sourceHash": "a58747788f8bd928",
-      "width": 800,
-      "files": {
-        "avif": "92d9679ec542ab44",
-        "webp": "324589bfdd15be06"
       }
     },
     {
@@ -1128,6 +1128,17 @@
       }
     },
     {
+      "id": "206",
+      "source": "print master",
+      "ref": "purple mountains.jpg",
+      "sourceHash": "f9260788ebf19909",
+      "width": 800,
+      "files": {
+        "avif": "00432e6c9456eb25",
+        "webp": "0a509b95ee1c46c8"
+      }
+    },
+    {
       "id": "037",
       "source": "print master",
       "ref": "HAIM - Women in Music Pt III.png",
@@ -1148,17 +1159,6 @@
       "files": {
         "avif": "5b77ead4914e59a3",
         "webp": "07bab847a2cf9707"
-      }
-    },
-    {
-      "id": "206",
-      "source": "print master",
-      "ref": "purple mountains.jpg",
-      "sourceHash": "f9260788ebf19909",
-      "width": 800,
-      "files": {
-        "avif": "00432e6c9456eb25",
-        "webp": "0a509b95ee1c46c8"
       }
     },
     {
@@ -1818,17 +1818,6 @@
       }
     },
     {
-      "id": "history-5ef029aafe7641b2",
-      "source": "apple music",
-      "ref": "https://music.apple.com/us/album/high-life/882740748",
-      "sourceHash": "40c62258cd9adefd",
-      "width": 800,
-      "files": {
-        "avif": "775e693a451c05fb",
-        "webp": "4ec7022a26aeb2c7"
-      }
-    },
-    {
       "id": "169",
       "source": "print master",
       "ref": "i trawl the.jpg",
@@ -1957,15 +1946,19 @@
   "skipped": [
     {
       "id": "lf-516104b1b71f11e2",
-      "reason": "closest larger cover differs (28.7)"
+      "reason": "closest larger cover differs (28.8)"
     },
     {
       "id": "lf-26dab1d3cb3c9703",
       "reason": "no larger source found"
     },
     {
+      "id": "single-834179d92030ae85",
+      "reason": "unknown sleeve"
+    },
+    {
       "id": "history-c89ff5dc78945899",
-      "reason": "no catalogue artwork entry"
+      "reason": "catalogue artwork unavailable"
     }
   ]
 }
