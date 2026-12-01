@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-9cAbtC16SzqvZygKGXS6XdfU3MI5ZBuDIkT8HAAE/Aw=' 'sha256-YXpN2SwkNjMZefAtuR4Ih3k0+Y2eQc4rCjAZFSSYBsc='; connect-src 'self'; img-src 'self'; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-9cAbtC16SzqvZygKGXS6XdfU3MI5ZBuDIkT8HAAE/Aw=' 'sha256-QoDDiD47+soTcjNwKoeKUP5CWWpUAGsC9RDdnBAvmXY='; connect-src 'self'; img-src 'self'; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <title>features · players</title>
 <link rel="icon" type="image/x-icon" sizes="32x32" href="favicon.ico?v=3ffa992228ee">
@@ -147,7 +147,7 @@ h2{font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
 .blocks .lede{margin-bottom:14px}
 .step{padding:12px 0 14px;border-top:1px solid var(--rule)}
 .step-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.step-head small{margin-left:8px;font-size:12px;color:var(--ink-soft)}
+.step-head small{margin-left:4px;font-size:12px;color:var(--ink-soft)}
 .step-head b{font:800 28px/1 var(--display);letter-spacing:-.03em}
 .bar{height:14px;margin-top:9px;background:var(--track)}
 .bar i{display:block;height:100%;min-width:3px;background:var(--c)}
@@ -175,7 +175,7 @@ h2{font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
 .split i:first-child{background:var(--ink)}.split i:last-child{background:var(--silver)}
 .hook{padding:11px 0 13px;border-top:1px solid var(--rule)}
 .hook-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.hook-head small{margin-left:8px;font-size:12px;color:var(--ink-soft)}
+.hook-head small{margin-left:4px;font-size:12px;color:var(--ink-soft)}
 .hook-head b{font:800 20px/1 var(--display);letter-spacing:-.03em}
 .hook .meter{margin-top:9px}
 
@@ -639,7 +639,7 @@ caption{text-align:left;padding:0 0 8px;color:var(--ink-soft);font-size:12px}
 
   // a chart's words on hover, touch or the keys: nothing a pointer alone can reach
   function tipFor(box) {
-    const tip=el('div',{class:'tip',role:'status'});tip.hidden=true;box.append(tip);
+    const tip=el('div',{class:'tip','aria-hidden':'true'});tip.hidden=true;box.append(tip);
     return {tip,say(head,lines,x){
       tip.replaceChildren(el('div',{class:'h'},head));
       for(const [name,value,c,ring] of lines){const row=el('div');if(c)row.append(tint(el('span',{class:ring?'key ring':'key'}),c));row.append(el('span',{},name),el('b',{},value));tip.append(row)}
@@ -647,16 +647,23 @@ caption{text-align:left;padding:0 0 8px;color:var(--ink-soft);font-size:12px}
     }};
   }
   function wire(box,hits,hide) {
+    let active=null;
+    const drop=()=>{active=null;hide()};
     hits.forEach((hit,i)=>{
-      for(const event of ['pointermove','pointerdown','focus'])hit.addEventListener(event,()=>{hits.forEach(h=>h.setAttribute('tabindex',h===hit?'0':'-1'));hit.show()});
-      for(const event of ['pointerleave','blur'])hit.addEventListener(event,hide);
+      for(const event of ['pointerenter','pointerdown','focus'])hit.addEventListener(event,()=>{
+        if(active===hit)return;
+        active=hit;
+        hits.forEach(h=>h.setAttribute('tabindex',h===hit?'0':'-1'));
+        hit.show();
+      });
+      for(const event of ['pointerleave','blur'])hit.addEventListener(event,drop);
       hit.addEventListener('keydown',e=>{
-        if(e.key==='Escape'){hide();return}
+        if(e.key==='Escape'){drop();return}
         const next=e.key==='ArrowRight'?i+1:e.key==='ArrowLeft'?i-1:e.key==='Home'?0:e.key==='End'?hits.length-1:-1;
         if(hits[next]){e.preventDefault();hits[next].focus()}
       });
     });
-    box.onpointerleave=hide;
+    box.onpointerleave=drop;
   }
 
   /* each day, drawn as a board draws: threads between neurons on the plate's lattice, whose rows
@@ -834,7 +841,7 @@ caption{text-align:left;padding:0 0 8px;color:var(--ink-soft);font-size:12px}
     const most=Math.max(1,...steps.map(step=>step[2]));
     for(const [name,note,n,c] of steps){
       const row=el('div',{class:'step'}),head=el('div',{class:'step-head'}),label=el('span',{},name),bar=el('div',{class:'bar','aria-hidden':'true'}),fill=tint(el('i'),c);
-      if(note)label.append(el('small',{},note));
+      if(note)label.append(' ',el('small',{},note));
       fill.style.width=100*n/most+'%';if(!n)fill.style.minWidth='0';
       head.append(label,el('b',{},fmt(n)));bar.append(fill);row.append(head,bar);box.append(row);
     }
@@ -844,7 +851,7 @@ caption{text-align:left;padding:0 0 8px;color:var(--ink-soft);font-size:12px}
   const OWN={direct:'no site: typed, an app or a message',search:'search engines',web:'other sites',press:'writers and newsletters',ads:'paid ads',share:'shared days'};
   const placeName=tag=>String(OWN[tag]||go.links?.[tag]||tag).toLowerCase();
   function drawPlaces() {
-    const focused=document.activeElement.closest('details.place')?.dataset.key;
+    const focused=document.activeElement?.closest('details.place')?.dataset.key;
     const box=$('place-list'),open=new Set([...box.querySelectorAll('details[open]')].map(d=>d.dataset.key));box.replaceChildren();
     const channels=model.channels,all=channels.reduce((n,c)=>n+c.played,0);
     $('places-lede').textContent=channels.length&&all>0?`most players come from ${channels[0].name}: ${fmt(channels[0].played)} of ${fmt(all)}`:'new devices by the place that sent them';
@@ -870,14 +877,14 @@ caption{text-align:left;padding:0 0 8px;color:var(--ink-soft);font-size:12px}
     const box=$('hooks');box.replaceChildren();
     for(const h of model.hooks){
       const row=el('div',{class:'hook'}),head=el('div',{class:'hook-head'}),name=el('span',{},h.label),meter=el('div',{class:'meter','aria-hidden':'true'}),fill=tint(el('i'),'touch');
-      name.append(el('small',{},`${fmt(h.n)} of ${fmt(h.d)} ${h.of}`));
+      name.append(' ',el('small',{},`${fmt(h.n)} of ${fmt(h.d)} ${h.of}`));
       head.append(name,el('b',{},h.d>0&&h.n<=h.d?pct(h.n,h.d):fmt(h.n)));
       fill.style.width=(h.d>0?Math.min(100,100*h.n/h.d):0)+'%';meter.append(fill);row.append(head,meter);box.append(row);
     }
   }
 
   function drawInsights() {
-    const active=document.activeElement,focused=active.closest('details.look')?.dataset.kind;
+    const active=document.activeElement,focused=active?.closest('details.look')?.dataset.kind;
     const box=$('looks'),open=new Set([...box.querySelectorAll('details[open]')].map(d=>d.dataset.kind));box.replaceChildren();
     const meter=f=>{const m=el('div',{class:'meter','aria-hidden':'true'}),fill=tint(el('i'),f.color);fill.style.width=Math.max(0,Math.min(100,100*f.share))+'%';m.append(fill);return m};
     for(const insight of improvementInsights(model)){
@@ -928,7 +935,7 @@ caption{text-align:left;padding:0 0 8px;color:var(--ink-soft);font-size:12px}
       go=body;$('page').hidden=false;draw();lastGood=readAt;$('state').hidden=true;
       $('when').textContent=`updated ${new Date(lastGood).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'UTC'})} utc`;
     } catch(e) {
-      $('state').hidden=false;$('state').textContent=lastGood?'offline · showing the last read':'could not read the counts · try refresh';
+      $('state').hidden=false;$('state').textContent=lastGood?(navigator.onLine===false?'offline · showing the last read':'could not refresh · showing the last read'):'could not read the counts · try refresh';
       if(!lastGood)$('when').textContent='waiting for the counts';
     } finally {clearTimeout(timeout);reading=false;$('refresh').disabled=false}
   }
