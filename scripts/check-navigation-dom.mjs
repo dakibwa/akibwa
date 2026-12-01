@@ -445,6 +445,15 @@ const checkPublicLanding = async () => {
       && heads[0].querySelector(".music-group-full").textContent.startsWith("${RECORDS.toLocaleString("en-GB")} records · ")
       && document.querySelector(".music-page .music-face")?.getAttribute("aria-label").startsWith("Music for Psychedelic Therapy");
   })()`, 4000), "the hours order puts the shelf back, most listened first, under what the whole shelf holds");
+  // Backing out to the current order before a pending turn applies must not leave the shelf veiled.
+  await evaluate(`document.querySelector('.music-page .music-order button[data-order="kind"]').click()`);
+  await sleep(50);
+  await evaluate(`document.querySelector('.music-page .music-order button[data-order="hours"]').click()`);
+  await sleep(400);
+  check(await evaluate(`(() => {
+    const map = document.querySelector(".music-page .music-map");
+    return !map.hasAttribute("data-veiled") && map.classList.contains("is-by-hours");
+  })()`), "returning to the current order before a pending turn unveils the shelf at once");
   check(albums.large, "sleeves drawn large offer the high-resolution rung");
   check(albums.words === "" && !albums.head, `the shelf explains nothing it need not [${albums.words}]`);
   // The search knows who plays with whom, and eras.

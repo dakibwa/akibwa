@@ -390,7 +390,10 @@ class GlidingShelf extends PureComponent {
     const { tiles, pinnedTile, arrangement, measured } = this.props;
     if (pinnedTile !== previous.pinnedTile) tiles.select(previous.pinnedTile, false);
     const changed = arrangement !== previous.arrangement;
-    if (changed) tiles.arrange(this.list.current, arrangement);
+    if (changed) {
+      clearTimeout(this.jumping);
+      tiles.arrange(this.list.current, arrangement);
+    }
     if (pinnedTile !== previous.pinnedTile || changed) tiles.select(pinnedTile, true);
     // A sub-genre's word answers at once; its shelf follows.
     if (this.props.chosen !== previous.chosen && !changed) this.placeMarks();
@@ -1267,18 +1270,34 @@ export function MusicRoom({ active }) {
   const sort = (name) => {
     clearSelection();
     const turn = name === pressedOrder && !searching && name in reversed;
+    // Backing out to the order still on screen before a pending turn or search
+    // has taken effect unveils at once instead of waiting on the safety timer.
+    if (name === order && !turn && !filterNow.current) {
+      clearTimeout(turnTimer.current);
+      turnTimer.current = 0;
+      clearTimeout(seekTimer.current);
+      seekTimer.current = 0;
+      seeking.current = false;
+      setQuery("");
+      setPressedOrder(name);
+      clearTimeout(veilTimer.current);
+      setVeiled(false);
+      return;
+    }
     // A search the shelf still shows, as just after Escape, is a change too.
-    const changes = searching || Boolean(filterNow.current) || turn || name !== pressedOrder;
+    const changes = searching || Boolean(filterNow.current) || turn || name !== order;
     setPressedOrder(name);
     const apply = () => {
+      turnTimer.current = 0;
       // The order's own turn carries the end of any search.
       setQuery("");
       clearTimeout(seekTimer.current);
       seekTimer.current = 0;
+      seeking.current = false;
       filterNow.current = "";
       setFilter("");
       // Another order puts every genre back whole.
-      if (name !== pressedOrder) {
+      if (name !== order) {
         clearTimeout(cutTimer.current);
         chosenNow.current = null;
         cuttingNow.current = null;
@@ -1290,6 +1309,7 @@ export function MusicRoom({ active }) {
       if (turn) startTransition(() => setReversed((last) => ({ ...last, [name]: !last[name] })));
     };
     if (!changes || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      clearTimeout(turnTimer.current);
       apply();
       return;
     }
