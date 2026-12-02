@@ -422,6 +422,11 @@ const checkPublicLanding = async () => {
   check(/^GracelandPaul Simon1986[\d,]+ plays\d[\d,.]* hours$/.test(pointed.says) && pointed.songs > 5, `pointing at a sleeve shows its name, artist, year, plays, hours and songs [${pointed.says}, ${pointed.songs} songs]`);
   check(pointed.pushes && pointed.under, `the sheet opens under its sleeve's row and the rows beneath make room [${JSON.stringify(pointed)}]`);
   check(await waitFor(`!document.querySelector(".music-page #record-glance")`, 2000), "leaving the sleeve puts its sheet away");
+  await evaluate(`[...document.querySelectorAll(".music-page .music-face")].find((button) => button.getAttribute("aria-label").startsWith("Graceland")).dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse", clientX: 200, clientY: 200 }))`);
+  check(await waitFor(`Boolean(document.querySelector(".music-page #record-glance"))`, 2000), "hovering reopens the glance sheet");
+  await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  check(await waitFor(`!document.querySelector(".music-page #record-glance")`, 2000), "Escape dismisses an unpinned hover sheet");
   for (const [order, heading] of [["kind", "ambient"], ["released", "2020s"]]) {
     await evaluate(`document.querySelector('.music-page .music-order button[data-order="${order}"]').click()`);
     check(await waitFor(`(() => { const heads = [...document.querySelectorAll(".music-page .music-group-head")].map((head) => head.firstElementChild.textContent); return heads.includes(${JSON.stringify(heading)}) && document.querySelectorAll(".music-page .music-tile").length === ${RECORDS}; })()`, 4000), `the ${order} order sorts every record under its headings`);
@@ -526,6 +531,21 @@ const checkPublicLanding = async () => {
       && tracks.every(track => track.getBoundingClientRect().right <= box.right + 1 && track.querySelector(".music-track-hours")?.textContent)
       && tracks.at(-1).offsetTop > tracks[0].offsetTop && list.scrollWidth <= list.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1;
   })()`), "the phone lists every track and its time in a wrapping list under the selected row");
+  await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await waitFor(`!document.querySelector("#record-tracks")`, 2000);
+  await evaluate(`(() => {
+    const single = document.querySelector('.music-tile[data-key^="single-"] .music-face');
+    single.scrollIntoView({ block: "end", behavior: "instant" });
+    single.click();
+  })()`);
+  check(await waitFor(`(() => {
+    const strip = document.querySelector("#record-tracks");
+    const face = document.querySelector('.music-tile[data-key^="single-"] .music-face[aria-expanded="true"]');
+    if (!strip || !face) return false;
+    const box = strip.getBoundingClientRect();
+    return strip.hasAttribute("data-above") && strip.nextElementSibling?.contains(face) && box.top >= 0 && box.bottom <= innerHeight + 1;
+  })()`, 4000), "tapping a sleeve at the bottom of a phone screen opens its sheet above the row in view");
 
   await cdp.send("Network.setBlockedURLs", { urls: [] });
 

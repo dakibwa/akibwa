@@ -357,6 +357,10 @@ class GlidingShelf extends PureComponent {
       for (const element of list.querySelectorAll(".music-row[data-near], .music-group-top")) {
         places.set(element, element.getBoundingClientRect().top);
       }
+      for (const key of [this.props.shownTile, previous.shownTile]) {
+        const row = key && this.props.tiles.records.get(key)?.tile.parentElement;
+        if (row?.isConnected && !places.has(row)) places.set(row, row.getBoundingClientRect().top);
+      }
       const panel = list.querySelector(".music-tracks");
       before.current = {
         places,
@@ -955,17 +959,17 @@ function AlbumTracks({ album, tile, pinned, above, columns, width, onClose }) {
   }, [pinned, album.key]);
 
   useEffect(() => {
-    if (!pinned) return undefined;
     const escape = (event) => {
       if (event.key === "Escape" && !event.defaultPrevented) {
         event.preventDefault();
         onClose();
       }
     };
+    document.addEventListener("keydown", escape);
+    if (!pinned) return () => document.removeEventListener("keydown", escape);
     const outside = (event) => {
       if (!panel.current?.contains(event.target) && !event.target.closest(".music-face")) onClose(false);
     };
-    document.addEventListener("keydown", escape);
     document.addEventListener("click", outside);
     return () => {
       document.removeEventListener("keydown", escape);
@@ -1108,6 +1112,7 @@ export function MusicRoom({ active }) {
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
   const endSearch = () => {
+    clearSelection();
     flushSync(() => {
       setQuery("");
       setFinding(false);
@@ -1118,6 +1123,8 @@ export function MusicRoom({ active }) {
   };
   // The sheet a press has set into the shelf: its sleeve's tile and its record.
   const [open, setOpen] = useState(null);
+  const openNow = useRef(null);
+  openNow.current = open;
   const opener = useRef(null);
   const map = useRef(null);
   const bar = useRef(null);
@@ -1486,14 +1493,21 @@ export function MusicRoom({ active }) {
     clearTimeout(leaveTimer.current);
     opener.current = { button, key: item.key };
     // A year's square opens its record. A sheet already open for this
-    // sleeve keeps its side of the row.
+    // sleeve keeps its side of the row; a direct tap or click chooses above
+    // or below from the room on screen, as hovering does.
+    const rowOf = (tile) => tiles.records.get(tile)?.tile.parentElement ?? null;
     const glanced = pointedNow.current?.tile === item.key ? pointedNow.current : null;
-    const next = { tile: item.key, record: item.record ?? item.key, up: Boolean(glanced?.up) };
+    const record = item.record ?? item.key;
+    const last = openNow.current ?? pointedNow.current;
+    const row = button.parentElement.parentElement;
+    const from = last ? rowOf(last.tile) : null;
+    const up = glanced ? glanced.up : from === row ? last.up : standsAbove(button, row, from, byKey.get(record));
+    const next = { tile: item.key, record, up };
     // A mouse is still on the sleeve it pressed, so pressing again leaves
     // the sheet open under the pointer. A finger or a key leaves nothing.
     setPointed(hovering ? next : null);
     setOpen((last) => last?.tile === item.key ? null : next);
-  }, []);
+  }, [tiles, byKey]);
 
   const close = useCallback((restoreFocus = true) => {
     awaited.current = null;
@@ -1651,9 +1665,11 @@ export function MusicRoom({ active }) {
           onClick={(event) => {
             if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
+            const turns = order !== "hours" || Boolean(filterNow.current);
+            const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
             sort("hours");
             setFinding(false);
-            window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+            if (!turns || reduced) window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
           }}
         >
           {/* The logo is Dan's drawing of himself (Dan, 18 November 2026: "the
