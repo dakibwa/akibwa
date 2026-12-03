@@ -1086,6 +1086,7 @@ export function MusicRoom({ active }) {
   const [cuts, setCuts] = useState(null);
   const [chosen, setChosen] = useState(null);
   const [cutting, setCutting] = useState(null);
+  const cutsNow = useRef(null);
   const chosenNow = useRef(null);
   const cuttingNow = useRef(null);
   const cutTimer = useRef(0);
@@ -1105,7 +1106,7 @@ export function MusicRoom({ active }) {
       if (event.key !== "/" || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey ||
           event.target.closest?.("input, textarea, [contenteditable=true]")) return;
       event.preventDefault();
-      flushSync(() => setFinding(true));
+      if (findButton.current?.offsetWidth) flushSync(() => setFinding(true));
       finder.current?.focus({ preventScroll: true });
     };
     window.addEventListener("keydown", shortcut);
@@ -1259,10 +1260,12 @@ export function MusicRoom({ active }) {
     clearTimeout(seekTimer.current);
   }, []);
   const onTurned = useCallback(() => {
-    cuttingNow.current = null;
-    setCutting(null);
-    // A newer search still waiting for the typing to rest keeps the shelf unseen.
-    if (seekTimer.current) return;
+    if (!cutTimer.current) {
+      cuttingNow.current = null;
+      setCutting(null);
+    }
+    // A newer search or order turn still waiting keeps the shelf unseen.
+    if (seekTimer.current || turnTimer.current) return;
     clearTimeout(veilTimer.current);
     seeking.current = false;
     setVeiled(false);
@@ -1287,7 +1290,15 @@ export function MusicRoom({ active }) {
       seeking.current = false;
       setQuery("");
       setPressedOrder(name);
-      clearTimeout(veilTimer.current);
+      if (!cutTimer.current) {
+        if (cuttingNow.current !== null) {
+          chosenNow.current = cutsNow.current;
+          setChosen(cutsNow.current);
+          cuttingNow.current = null;
+          setCutting(null);
+        }
+        clearTimeout(veilTimer.current);
+      }
       setVeiled(false);
       return;
     }
@@ -1306,6 +1317,8 @@ export function MusicRoom({ active }) {
       // Another order puts every genre back whole.
       if (name !== order) {
         clearTimeout(cutTimer.current);
+        cutTimer.current = 0;
+        cutsNow.current = null;
         chosenNow.current = null;
         cuttingNow.current = null;
         setChosen(null);
@@ -1317,8 +1330,18 @@ export function MusicRoom({ active }) {
     };
     if (!changes || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       clearTimeout(turnTimer.current);
+      turnTimer.current = 0;
       apply();
       return;
+    }
+    // Cancel pending search or cut timers right away so they cannot fire
+    // mid-veil and drop the veil before this order turn runs.
+    clearTimeout(seekTimer.current);
+    seekTimer.current = 0;
+    seeking.current = false;
+    if (name !== order) {
+      clearTimeout(cutTimer.current);
+      cutTimer.current = 0;
     }
     setVeiled(true);
     clearTimeout(turnTimer.current);
@@ -1351,6 +1374,11 @@ export function MusicRoom({ active }) {
         setVeiled(false);
       }
       return;
+    }
+    if (turnTimer.current) {
+      clearTimeout(turnTimer.current);
+      turnTimer.current = 0;
+      setPressedOrder(order);
     }
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       filterNow.current = next;
@@ -1416,14 +1444,27 @@ export function MusicRoom({ active }) {
     chosenNow.current = next;
     setChosen(next);
     clearTimeout(cutTimer.current);
+    cutTimer.current = 0;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      cutsNow.current = next;
       setCuts(next);
+      return;
+    }
+    const same = Object.keys({ ...cutsNow.current, ...next }).every((key) => (cutsNow.current?.[key] ?? null) === (next[key] ?? null));
+    if (same) {
+      cuttingNow.current = null;
+      setCutting(null);
+      clearTimeout(veilTimer.current);
       return;
     }
     // Two genres cut in one breath turn from the upper one down.
     cuttingNow.current = cuttingNow.current === null ? at : Math.min(cuttingNow.current, at);
     setCutting(cuttingNow.current);
-    cutTimer.current = setTimeout(() => setCuts(next), 150);
+    cutTimer.current = setTimeout(() => {
+      cutTimer.current = 0;
+      cutsNow.current = next;
+      setCuts(next);
+    }, 150);
     // Should the cut somehow never arrive, the shelf is not left unseen.
     clearTimeout(veilTimer.current);
     veilTimer.current = setTimeout(() => {

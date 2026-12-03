@@ -459,10 +459,33 @@ const checkPublicLanding = async () => {
     const map = document.querySelector(".music-page .music-map");
     return !map.hasAttribute("data-veiled") && map.classList.contains("is-by-hours");
   })()`), "returning to the current order before a pending turn unveils the shelf at once");
+  // Leaving an order while a sub-genre cut is still pending must not drop the veil early or glide sleeves.
+  await evaluate(`document.querySelector('.music-page .music-order button[data-order="kind"]').click()`);
+  await waitFor(`document.querySelector(".music-page .music-map")?.classList.contains("is-by-kind") && !document.querySelector(".music-page .music-map")?.hasAttribute("data-veiled")`, 4000);
+  const cutToSort = await evaluate(`(async () => {
+    let earlyUnveil = false;
+    let glided = false;
+    document.querySelector(".music-page .music-group .music-index button")?.click();
+    await new Promise((done) => setTimeout(done, 40));
+    document.querySelector('.music-page .music-order button[data-order="hours"]').click();
+    for (let step = 0; step < 20; step += 1) {
+      await new Promise((done) => setTimeout(done, 20));
+      const map = document.querySelector(".music-page .music-map");
+      if (!map.hasAttribute("data-veiled") && map.classList.contains("is-by-kind")) earlyUnveil = true;
+      if (document.getAnimations().some((animation) => animation.effect?.target?.classList?.contains("music-tile"))) glided = true;
+    }
+    const map = document.querySelector(".music-page .music-map");
+    return { earlyUnveil, glided, hours: map.classList.contains("is-by-hours"), veiled: map.hasAttribute("data-veiled") };
+  })()`);
+  check(!cutToSort.earlyUnveil && !cutToSort.glided && cutToSort.hours && !cutToSort.veiled, `switching orders mid-cut turns the page cleanly without gliding [${JSON.stringify(cutToSort)}]`);
   check(albums.large, "sleeves drawn large offer the high-resolution rung");
   check(albums.words === "" && !albums.head, `the shelf explains nothing it need not [${albums.words}]`);
+  // Pressing / on desktop focuses the open search field without revealing an empty clear button.
+  await evaluate(`document.activeElement?.blur()`);
+  await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key: "/", code: "Slash", text: "/" });
+  await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: "/", code: "Slash" });
+  check(await evaluate(`document.activeElement?.id === "record-query" && !document.querySelector(".music-search-clear")`), "pressing / on desktop focuses search without an empty clear button");
   // The search knows who plays with whom, and eras.
-  await evaluate(`document.querySelector(".music-page .music-search input").focus()`);
   await cdp.send("Input.insertText", { text: "panda bear" });
   check(await waitFor(`(() => { const faces = [...document.querySelectorAll(".music-page .music-face")].map((face) => face.getAttribute("aria-label")); return faces.length > 1 && faces.length < 60 && faces.some((label) => label.includes("Animal Collective")); })()`, 8000), "searching Panda Bear also finds Animal Collective");
   await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
