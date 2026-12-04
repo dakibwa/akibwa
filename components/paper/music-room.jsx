@@ -298,18 +298,21 @@ class GlidingShelf extends PureComponent {
    * covers on the way. Now the shelf fades out, is put at the group at once,
    * and lifts in there. A group within a screen and a half still scrolls.
    */
-  jumping = 0;
   jump = (group) => {
     if (!group) return;
     group.focus({ preventScroll: true });
+    const jumped = Boolean(this.props.jumpTimer.current);
+    clearTimeout(this.props.jumpTimer.current);
+    this.props.jumpTimer.current = 0;
     const near = Math.abs(group.getBoundingClientRect().top) < window.innerHeight * 1.5;
     if (this.motion.matches || near) {
+      if (jumped) this.props.onTurned();
       group.scrollIntoView({ block: "start", behavior: this.motion.matches ? "instant" : "smooth" });
       return;
     }
     this.props.onVeil();
-    clearTimeout(this.jumping);
-    this.jumping = setTimeout(() => {
+    this.props.jumpTimer.current = setTimeout(() => {
+      this.props.jumpTimer.current = 0;
       group.scrollIntoView({ block: "start", behavior: "instant" });
       this.turn();
     }, 150);
@@ -395,7 +398,8 @@ class GlidingShelf extends PureComponent {
     if (pinnedTile !== previous.pinnedTile) tiles.select(previous.pinnedTile, false);
     const changed = arrangement !== previous.arrangement;
     if (changed) {
-      clearTimeout(this.jumping);
+      clearTimeout(this.props.jumpTimer.current);
+      this.props.jumpTimer.current = 0;
       tiles.arrange(this.list.current, arrangement);
     }
     if (pinnedTile !== previous.pinnedTile || changed) tiles.select(pinnedTile, true);
@@ -462,7 +466,8 @@ class GlidingShelf extends PureComponent {
     this.stop();
     this.seer?.disconnect();
     this.list.current?.removeEventListener("scroll", this.lineScrolled, { capture: true });
-    clearTimeout(this.jumping);
+    clearTimeout(this.props.jumpTimer.current);
+    this.props.jumpTimer.current = 0;
     removeEventListener("paperready", this.whenReady);
   }
 
@@ -1252,9 +1257,11 @@ export function MusicRoom({ active }) {
    */
   const [veiled, setVeiled] = useState(false);
   const turnTimer = useRef(0);
+  const jumpTimer = useRef(0);
   const veilTimer = useRef(0);
   useEffect(() => () => {
     clearTimeout(turnTimer.current);
+    clearTimeout(jumpTimer.current);
     clearTimeout(veilTimer.current);
     clearTimeout(cutTimer.current);
     clearTimeout(seekTimer.current);
@@ -1264,8 +1271,8 @@ export function MusicRoom({ active }) {
       cuttingNow.current = null;
       setCutting(null);
     }
-    // A newer search or order turn still waiting keeps the shelf unseen.
-    if (seekTimer.current || turnTimer.current) return;
+    // A newer search, jump or order turn still waiting keeps the shelf unseen.
+    if (seekTimer.current || turnTimer.current || jumpTimer.current) return;
     clearTimeout(veilTimer.current);
     seeking.current = false;
     setVeiled(false);
@@ -1279,6 +1286,8 @@ export function MusicRoom({ active }) {
   }, []);
   const sort = (name) => {
     clearSelection();
+    clearTimeout(jumpTimer.current);
+    jumpTimer.current = 0;
     const turn = name === pressedOrder && !searching && name in reversed;
     // Backing out to the order still on screen before a pending turn or search
     // has taken effect unveils at once instead of waiting on the safety timer.
@@ -1331,6 +1340,7 @@ export function MusicRoom({ active }) {
     if (!changes || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       clearTimeout(turnTimer.current);
       turnTimer.current = 0;
+      if (changes && window.scrollY) window.scrollTo({ top: 0, behavior: "instant" });
       apply();
       return;
     }
@@ -1365,10 +1375,13 @@ export function MusicRoom({ active }) {
    */
   const seek = (text, wait = 260) => {
     const next = text.trim();
+    const jumped = Boolean(jumpTimer.current);
+    clearTimeout(jumpTimer.current);
+    jumpTimer.current = 0;
     clearTimeout(seekTimer.current);
     seekTimer.current = 0;
     if (next === filterNow.current) {
-      if (seeking.current) {
+      if (seeking.current || jumped) {
         seeking.current = false;
         clearTimeout(veilTimer.current);
         setVeiled(false);
@@ -1822,7 +1835,7 @@ export function MusicRoom({ active }) {
             <span className="music-group-figures">{entries.length ? figures(entries.length, minutesOf(entries), minutesOf(index.entries)) : "Nothing on the shelf"}</span>
           </div>
         )}
-        <GlidingShelf tracks={tracks} shownTile={shownTile} above={above} before={before} pinnedTile={open?.tile} arrangement={arrangement} measured={measured} order={view} tiles={tiles} reference={reference} onOpen={onOpen} onPoint={onPoint} onCut={onCut} chosen={chosen} cutting={cutting} resting={resting} veiled={veiled} onTurned={onTurned} onVeil={onVeil} />
+        <GlidingShelf tracks={tracks} shownTile={shownTile} above={above} before={before} pinnedTile={open?.tile} arrangement={arrangement} measured={measured} order={view} tiles={tiles} reference={reference} onOpen={onOpen} onPoint={onPoint} onCut={onCut} chosen={chosen} cutting={cutting} resting={resting} jumpTimer={jumpTimer} veiled={veiled} onTurned={onTurned} onVeil={onVeil} />
       </div>
     </div>
   );

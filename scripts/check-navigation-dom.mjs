@@ -478,6 +478,22 @@ const checkPublicLanding = async () => {
     return { earlyUnveil, glided, hours: map.classList.contains("is-by-hours"), veiled: map.hasAttribute("data-veiled") };
   })()`);
   check(!cutToSort.earlyUnveil && !cutToSort.glided && cutToSort.hours && !cutToSort.veiled, `switching orders mid-cut turns the page cleanly without gliding [${JSON.stringify(cutToSort)}]`);
+  // Switching orders while a far year jump is pending must cancel the jump rather than scroll mid-veil.
+  await evaluate(`document.querySelector('.music-page .music-order button[data-order="year"]').click()`);
+  await waitFor(`document.querySelector(".music-page .music-map")?.classList.contains("is-by-year") && !document.querySelector(".music-page .music-map")?.hasAttribute("data-veiled")`, 4000);
+  const jumpToSort = await evaluate(`(async () => {
+    let scrolled = false;
+    [...document.querySelectorAll(".music-page #shelf-group-0 .music-index button")].at(-1)?.click();
+    await new Promise((done) => setTimeout(done, 40));
+    document.querySelector('.music-page .music-order button[data-order="hours"]').click();
+    for (let step = 0; step < 20; step += 1) {
+      await new Promise((done) => setTimeout(done, 20));
+      if (window.scrollY > 0) scrolled = true;
+    }
+    const map = document.querySelector(".music-page .music-map");
+    return { scrolled, hours: map.classList.contains("is-by-hours"), veiled: map.hasAttribute("data-veiled") };
+  })()`);
+  check(!jumpToSort.scrolled && jumpToSort.hours && !jumpToSort.veiled, `switching orders mid-jump cancels the pending year jump [${JSON.stringify(jumpToSort)}]`);
   check(albums.large, "sleeves drawn large offer the high-resolution rung");
   check(albums.words === "" && !albums.head, `the shelf explains nothing it need not [${albums.words}]`);
   // Pressing / on desktop focuses the open search field without revealing an empty clear button.
@@ -503,6 +519,23 @@ const checkPublicLanding = async () => {
   await sleep(500);
   check(await evaluate(`!document.querySelector("#record-tracks")`), "Escape closes the track list");
   check(await evaluate(`document.activeElement?.classList.contains("music-face") && document.activeElement?.getAttribute("aria-label").startsWith("Graceland")`), "closing a sheet returns keyboard focus to its album");
+  // Long titles on a single-line desktop header must leave the artist line its minimum room.
+  await setDesktop(960, 900);
+  await sleep(300);
+  const longHeader = await evaluate(`(async () => {
+    const longest = [...document.querySelectorAll(".music-page .music-face")]
+      .sort((a, b) => (b.getAttribute("aria-label")?.split(",")[0].length ?? 0) - (a.getAttribute("aria-label")?.split(",")[0].length ?? 0))[0];
+    longest?.click();
+    await new Promise((done) => setTimeout(done, 200));
+    const by = document.querySelector("#record-tracks .music-release-by");
+    const sheet = document.querySelector("#record-tracks");
+    return {
+      width: by ? Math.round(by.getBoundingClientRect().width) : 0,
+      overflow: sheet ? sheet.scrollWidth - sheet.clientWidth : 99
+    };
+  })()`);
+  check(longHeader.width >= 40 && longHeader.overflow <= 1, `a long title keeps the artist visible on a 960px header [${JSON.stringify(longHeader)}]`);
+  await setDesktop();
   check(await evaluate(`!document.body.innerHTML.includes("spotify:")`), "no track identifiers reach the page");
   await evaluate(`${graceland}.click()`);
   await waitFor(`Boolean(document.querySelector("#record-tracks"))`);
@@ -585,9 +618,10 @@ const checkPublicLanding = async () => {
   await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   await goto("/");
   await sleep(800);
+  await evaluate(`window.scrollTo({ top: 1600, behavior: "instant" })`);
   await evaluate(`document.querySelector('.music-page .music-order button[data-order="kind"]').click()`);
   await sleep(300);
-  check(await evaluate(`document.querySelectorAll(".music-page .music-group-head").length > 0 && !document.getAnimations().some((animation) => animation.playState === "running" && animation.effect?.target?.classList?.contains("music-tile"))`), "under reduced motion an order sorts the shelf without gliding");
+  check(await evaluate(`window.scrollY === 0 && document.querySelectorAll(".music-page .music-group-head").length > 0 && !document.getAnimations().some((animation) => animation.playState === "running" && animation.effect?.target?.classList?.contains("music-tile"))`), "under reduced motion an order sorts the shelf without gliding and returns to the top");
   await cdp.send("Emulation.setEmulatedMedia", { features: [] });
 
   section("console");

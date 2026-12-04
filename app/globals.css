@@ -1115,7 +1115,7 @@ html {
 }
 
 /* Who made it, and when: in whatever room the name and the figures leave. */
-.music-release-by {
+.music-release .music-release-by {
   flex: 1 1 0;
   min-width: 3em;
   color: var(--ink-soft);
