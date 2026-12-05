@@ -300,6 +300,7 @@ class GlidingShelf extends PureComponent {
    */
   jump = (group) => {
     if (!group) return;
+    this.props.onJump();
     group.focus({ preventScroll: true });
     const jumped = Boolean(this.props.jumpTimer.current);
     clearTimeout(this.props.jumpTimer.current);
@@ -1706,6 +1707,20 @@ export function MusicRoom({ active }) {
     return undefined;
   }, [place, tracks, arrangement, shownTile, tiles]);
 
+  const onJump = useCallback(() => {
+    if (!openNow.current && !pointedNow.current) {
+      settle.current();
+      return;
+    }
+    // Dismiss any open sheet before measuring or scrolling to another year,
+    // and clear its closing slide so scrollIntoView lands cleanly without
+    // leaving the destination sleeves dimmed.
+    flushSync(() => settle.current());
+    for (const motion of moving.current) motion.cancel();
+    moving.current.clear();
+    for (const ghost of map.current?.querySelectorAll(".music-tracks-ghost") ?? []) ghost.remove();
+  }, []);
+
   return (
     <div className="room-body music">
       <noscript><p className="music-tracks-note">Enable JavaScript to search music and open track lists.</p></noscript>
@@ -1835,7 +1850,7 @@ export function MusicRoom({ active }) {
             <span className="music-group-figures">{entries.length ? figures(entries.length, minutesOf(entries), minutesOf(index.entries)) : "Nothing on the shelf"}</span>
           </div>
         )}
-        <GlidingShelf tracks={tracks} shownTile={shownTile} above={above} before={before} pinnedTile={open?.tile} arrangement={arrangement} measured={measured} order={view} tiles={tiles} reference={reference} onOpen={onOpen} onPoint={onPoint} onCut={onCut} chosen={chosen} cutting={cutting} resting={resting} jumpTimer={jumpTimer} veiled={veiled} onTurned={onTurned} onVeil={onVeil} />
+        <GlidingShelf tracks={tracks} shownTile={shownTile} above={above} before={before} pinnedTile={open?.tile} arrangement={arrangement} measured={measured} order={view} tiles={tiles} reference={reference} onOpen={onOpen} onPoint={onPoint} onCut={onCut} onJump={onJump} chosen={chosen} cutting={cutting} resting={resting} jumpTimer={jumpTimer} veiled={veiled} onTurned={onTurned} onVeil={onVeil} />
       </div>
     </div>
   );

@@ -478,9 +478,29 @@ const checkPublicLanding = async () => {
     return { earlyUnveil, glided, hours: map.classList.contains("is-by-hours"), veiled: map.hasAttribute("data-veiled") };
   })()`);
   check(!cutToSort.earlyUnveil && !cutToSort.glided && cutToSort.hours && !cutToSort.veiled, `switching orders mid-cut turns the page cleanly without gliding [${JSON.stringify(cutToSort)}]`);
-  // Switching orders while a far year jump is pending must cancel the jump rather than scroll mid-veil.
+  // Jumping to another year while hovering a sleeve must dismiss its glance sheet and undim the shelf.
   await evaluate(`document.querySelector('.music-page .music-order button[data-order="year"]').click()`);
   await waitFor(`document.querySelector(".music-page .music-map")?.classList.contains("is-by-year") && !document.querySelector(".music-page .music-map")?.hasAttribute("data-veiled")`, 4000);
+  const hoverJump = await evaluate(`(async () => {
+    const face = document.querySelector(".music-page #shelf-group-0 .music-face");
+    const box = face.getBoundingClientRect();
+    face.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse", clientX: box.left + 10, clientY: box.top + 10 }));
+    await new Promise((done) => setTimeout(done, 250));
+    const opened = Boolean(document.querySelector(".music-page #record-glance"));
+    const jump = [...document.querySelectorAll(".music-page #shelf-group-0 .music-index button")].at(-1);
+    face.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, pointerType: "mouse", relatedTarget: jump }));
+    jump?.click();
+    await new Promise((done) => setTimeout(done, 700));
+    return {
+      opened,
+      glance: Boolean(document.querySelector(".music-page #record-glance")),
+      inspecting: document.querySelectorAll(".music-page .music-row[data-inspecting]").length,
+      scrolled: window.scrollY > 500
+    };
+  })()`);
+  check(hoverJump.opened && !hoverJump.glance && hoverJump.inspecting === 0 && hoverJump.scrolled, `jumping to another year clears any open glance sheet and restores full brightness [${JSON.stringify(hoverJump)}]`);
+  await evaluate(`window.scrollTo({ top: 0, behavior: "instant" })`);
+  // Switching orders while a far year jump is pending must cancel the jump rather than scroll mid-veil.
   const jumpToSort = await evaluate(`(async () => {
     let scrolled = false;
     [...document.querySelectorAll(".music-page #shelf-group-0 .music-index button")].at(-1)?.click();
@@ -622,6 +642,25 @@ const checkPublicLanding = async () => {
   await evaluate(`document.querySelector('.music-page .music-order button[data-order="kind"]').click()`);
   await sleep(300);
   check(await evaluate(`window.scrollY === 0 && document.querySelectorAll(".music-page .music-group-head").length > 0 && !document.getAnimations().some((animation) => animation.playState === "running" && animation.effect?.target?.classList?.contains("music-tile"))`), "under reduced motion an order sorts the shelf without gliding and returns to the top");
+
+  section("forced colors");
+  await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }, { name: "forced-colors", value: "active" }] });
+  await evaluate(`document.querySelector(".music-page .music-group .music-index button")?.click()`);
+  await sleep(150);
+  const forced = await evaluate(`(() => {
+    const input = document.querySelector("#record-query");
+    input?.focus();
+    const search = getComputedStyle(document.querySelector(".music-search"));
+    const cut = document.querySelector('.music-group .music-index button[aria-pressed="true"]');
+    const mark = document.querySelector(".music-group .music-index-mark");
+    return {
+      searchBorder: parseFloat(search.borderTopWidth) > 0,
+      searchOutline: search.outlineStyle !== "none" && parseFloat(search.outlineWidth) > 0,
+      cutUnderline: cut ? getComputedStyle(cut).textDecorationLine.includes("underline") : false,
+      markKept: mark ? getComputedStyle(mark).forcedColorAdjust === "none" : false
+    };
+  })()`);
+  check(forced.searchBorder && forced.searchOutline && forced.cutUnderline && forced.markKept, `forced-colors keeps search boundaries, focus and active sub-genre visible [${JSON.stringify(forced)}]`);
   await cdp.send("Emulation.setEmulatedMedia", { features: [] });
 
   section("console");
